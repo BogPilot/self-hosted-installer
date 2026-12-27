@@ -1,0 +1,16 @@
+# Generated installer binaries (built by patch_installer.py, never committed)
+/site/*
+!/site/.htaccess
+!/site/index.html
+!/site/robots.txt
+!/site/assets/
+!/site/weston/
+/site/weston/*
+!/site/weston/.gitkeep
+
+# Cached official base installers downloaded from installer.comma.ai
+/.installer-base/
+
+__pycache__/
+*.pyc
+.DS_Store

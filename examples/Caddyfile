@@ -1,0 +1,63 @@
+# installer.yourdomain.tld - self-hosted custom openpilot installer site (Caddy).
+# Caddy gets and renews the HTTPS certificate automatically. Plain HTTP stays available (no
+# redirect to HTTPS) for very old AGNOS devices without synced clocks or CA certificates.
+# Same behavior as site/.htaccess. No branch names are listed: every installer file is served
+# under its own file name.
+#
+# Put this file at /etc/caddy/Caddyfile, change the host name and root, point the site root at
+# the uploaded contents of site/, then: systemctl reload caddy
+{
+	auto_https disable_redirects
+}
+
+installer.yourdomain.tld, http://installer.yourdomain.tld {
+	route {
+		root * /var/www/installer.yourdomain.tld
+
+		rewrite /favicon.ico /assets/favicon.ico
+		rewrite /about /index.html
+		rewrite /about/ /index.html
+
+		# Trailing slash: /PATH/ -> /PATH (301).
+		@slash path_regexp slash ^/(.+)/$
+		redir @slash /{re.slash.1} 301
+
+		# AGNOS 13 and older (Weston display): "AGNOSSetup-" followed by version 0-13 or nothing.
+		@old_root {
+			path /
+			header_regexp User-Agent (?i)^AGNOSSetup-($|[0-9]($|[^0-9])|1[0-3]($|[^0-9]))
+		}
+		@device_root {
+			path /
+			header_regexp User-Agent (?i)^AGNOSSetup-
+		}
+		@browser_root path /
+		rewrite @old_root /weston/_default
+		rewrite @device_root /_default
+		rewrite @browser_root /index.html
+
+		# A path: old AGNOS devices get weston/PATH when that file exists.
+		@old_path {
+			header_regexp User-Agent (?i)^AGNOSSetup-($|[0-9]($|[^0-9])|1[0-3]($|[^0-9]))
+			path_regexp p ^/[A-Za-z0-9][A-Za-z0-9._-]*$
+			file {
+				try_files /weston{path}
+			}
+		}
+		rewrite @old_path /weston{path}
+
+		# Download headers for installer files (no extension).
+		@installer {
+			path_regexp ^/(weston/)?(_default|[A-Za-z0-9][A-Za-z0-9._-]*)$
+			not path /index.html /robots.txt /about /favicon.ico
+			file
+		}
+		header @installer Content-Type application/octet-stream
+		header @installer Content-Disposition "attachment; filename=\"installer\""
+		header @installer Cache-Control "no-transform, max-age=300"
+		header @installer Vary User-Agent
+		header X-Content-Type-Options nosniff
+
+		file_server
+	}
+}

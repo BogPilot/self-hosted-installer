@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Custom openpilot installer</title>
+<meta name="description" content="installer.yourdomain.tld is a self-hosted custom software installer for openpilot forks.">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+<style>
+:root{--bg:#0f1419;--card:#1a2332;--line:#2d3a4d;--text:#e7ecf3;--muted:#9aa8bc;--blue:#3d9cf0;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:400 1.0625rem/1.65 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif}
+main{max-width:760px;margin:0 auto;padding:3rem 1.25rem}
+img.logo{display:block;width:88px;height:88px;margin:0 auto 1.2rem}
+h1{text-align:center;font-size:2rem;margin:.2rem 0 1.4rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:1rem 1.2rem;margin:1rem 0}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--blue)}
+.url{ text-align:center;font-size:1.3rem}
+.muted{color:var(--muted)}
+a{color:var(--blue)}
+table{width:100%;border-collapse:collapse}
+td,th{text-align:left;padding:.5rem .4rem;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+</style>
+</head>
+<body>
+<main>
+<img class="logo" src="/assets/road_logo.png" width="88" height="88" alt="">
+<h1>Custom openpilot installer</h1>
+<div class="card url"><code>installer.yourdomain.tld</code></div>
+<div class="card">
+<p>To install, open comma setup on your comma device, choose <strong>Custom Software</strong>, and enter one of these addresses:</p>
+<table>
+<tr><th>Enter on the device</th><th>Installs</th></tr>
+<tr><td><code>installer.yourdomain.tld</code></td><td>YOUR_DEFAULT_BRANCH (the default)</td></tr>
+<tr><td><code>installer.yourdomain.tld/YOUR_PATH</code></td><td>The branch published at YOUR_PATH</td></tr>
+</table>
+<p class="muted">Replace the YOUR_* names with your own. Paths are case-sensitive. The right installer for the device's AGNOS version is chosen automatically.</p>
+</div>
+<div class="card muted">
+<p>This is an independent community installer. It is not a comma product and is not affiliated with comma.</p>
+<p><a href="https://github.com/YOUR_GITHUB_ORG/YOUR_REPO">GitHub: YOUR_GITHUB_ORG/YOUR_REPO</a></p>
+</div>
+</main>
+</body>
+</html>

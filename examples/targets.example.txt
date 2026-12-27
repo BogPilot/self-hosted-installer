@@ -1,0 +1,10 @@
+# Targets for: python3 patch_installer.py build --config examples/targets.example.txt
+# One line per URL path:   PATH  OWNER  REPO  BRANCH  [default]
+# Add "default" to the one line that should also be served at the bare root /.
+# Lines starting with # are comments.
+#
+# PATH is what you type after installer.yourdomain.tld/. It can be the branch name or a short alias.
+
+main    YOUR_GITHUB_ORG  YOUR_REPO        main          default
+beta    YOUR_GITHUB_ORG  YOUR_REPO        devel
+stable  YOUR_GITHUB_ORG  ANOTHER_REPO     release

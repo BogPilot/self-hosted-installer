@@ -1,0 +1,79 @@
+# installer.yourdomain.tld - self-hosted custom openpilot installer site (Apache).
+# Serves the comma setup installers to comma devices, and a short guide (index.html) to browsers.
+# No branch names are listed here: every installer file is served under its own file name, so you
+# never edit this file when you add a branch or alias. Build the files with patch_installer.py.
+#
+# Files this site serves (see README.md):
+#   index.html              the page browsers see at /
+#   _default                DRM installer (AGNOS 14 and newer) served at the bare root /
+#   weston/_default         Weston installer (AGNOS 13 and older) served at the bare root /
+#   PATH                    DRM installer for installer.yourdomain.tld/PATH
+#   weston/PATH             Weston installer for installer.yourdomain.tld/PATH
+#   assets/                 favicons and logo
+# Each installer file is named exactly like the URL path that serves it, with no extension.
+#
+# Needs AllowOverride All (or at least FileInfo Options Indexes) plus mod_rewrite, mod_headers
+# and mod_env.
+
+Options -Indexes -MultiViews
+DirectoryIndex index.html
+# Plain-text error bodies: Apache never goes looking for a missing error page (no internal redirect loops).
+ErrorDocument 403 "Forbidden"
+ErrorDocument 404 "Not Found"
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+# Serve HTTP directly (no redirect to HTTPS) so very old AGNOS devices without synced clocks or
+# CA certificates still work when the URL is entered with http://.
+
+# Second pass after an internal rewrite or an error document: stop here, so a request can never
+# loop back through these rules.
+RewriteCond %{ENV:REDIRECT_STATUS} !^$
+RewriteRule ^ - [L]
+
+# Internal files are never requested directly.
+RewriteRule ^(weston/)?_ - [R=404,L]
+
+# Browsers ask for /favicon.ico on their own.
+RewriteRule ^favicon\.ico$ assets/favicon.ico [L]
+RewriteRule ^about/?$ /index.html [L]
+
+# Trailing slash: /PATH/ -> /PATH (301). Paths are case-sensitive.
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^(.+)/$ /$1 [R=301,L]
+
+# AGNOS 13 and older (Weston display) cannot run the DRM installer.
+# Setup sends "AGNOSSetup-<contents of /VERSION>", for example AGNOSSetup-10.1.
+# Versions 0-13 (and an empty version) get the Weston installer from weston/.
+# This is the same split comma's own installer service makes (13.x and older vs 14.0 and newer).
+
+# Bare root: the default installer for devices, index.html for browsers.
+RewriteCond %{HTTP_USER_AGENT} ^AGNOSSetup-($|[0-9]($|[^0-9])|1[0-3]($|[^0-9])) [NC]
+RewriteRule ^$ /weston/_default [L,E=INSTALLER:1]
+RewriteCond %{HTTP_USER_AGENT} ^AGNOSSetup- [NC]
+RewriteRule ^$ /_default [L,E=INSTALLER:1]
+RewriteRule ^$ /index.html [L]
+
+# A path: old AGNOS devices get weston/PATH when that file exists.
+RewriteCond %{HTTP_USER_AGENT} ^AGNOSSetup-($|[0-9]($|[^0-9])|1[0-3]($|[^0-9])) [NC]
+RewriteCond %{DOCUMENT_ROOT}/weston/$1 -f
+RewriteRule ^([A-Za-z0-9][A-Za-z0-9._-]*)$ /weston/$1 [L,E=INSTALLER:1]
+
+# Mark installer responses for the download headers below. After an internal rewrite the env var
+# is renamed to REDIRECT_INSTALLER, so both names are checked.
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteCond $1 !^(index\.html?|robots\.txt)$
+RewriteRule ^([A-Za-z0-9][A-Za-z0-9._-]*)$ - [E=INSTALLER:1]
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^weston/[A-Za-z0-9][A-Za-z0-9._-]*$ - [E=INSTALLER:1]
+</IfModule>
+
+# Download headers for installer files: served as a binary download named "installer", never
+# compressed or transformed, cached briefly, and marked as varying by User-Agent because the
+# AGNOS version picks the file.
+<IfModule mod_headers.c>
+  Header set Content-Disposition "attachment; filename=\"installer\"" "expr=-n %{reqenv:INSTALLER} || -n %{reqenv:REDIRECT_INSTALLER}"
+  Header set Cache-Control "no-transform, max-age=300" "expr=-n %{reqenv:INSTALLER} || -n %{reqenv:REDIRECT_INSTALLER}"
+  Header append Vary "User-Agent" "expr=-n %{reqenv:INSTALLER} || -n %{reqenv:REDIRECT_INSTALLER}"
+  Header always set X-Content-Type-Options "nosniff"
+</IfModule>
